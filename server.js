@@ -1,168 +1,227 @@
 const express = require('express');
 const cors = require('cors');
-const app = express();
 const path = require('path');
+
+const app = express();
 
 app.use(cors());
 app.use(express.json());
+app.use(express.static(path.join(__dirname, 'public')));
 
-// --- DATABASE MOCK ---
-let parkingData = {
-    stats: {
-        totalLots: 42,
-        avgOccupancy: 78,
-        violationsToday: 14,
-        revenueToday: "1,24,567"
+// --- IN-MEMORY EXPERIENCE DATA ---
+const lingoData = {
+  overview: {
+    languagesPreserved: 18,
+    storiesArchived: 243,
+    questLinesLive: 36,
+    youthExplorers: 1280,
+  },
+  languages: [
+    {
+      id: 'aym',
+      name: 'Aymara',
+      region: 'Bolivia / Peru',
+      families: 'Aymaran',
+      vitalityStatus: 'Vulnerable',
+      samplePhrase: "Jach'a qamaña",
+      translation: 'Live fully',
+      color: 'from-amber-500 to-orange-600',
     },
-    lots: [
-        { id: 12, name: "Connaught Place", lotNumber: "12", capacity: 200, occupied: 150, status: "Violation", lastEntry: "10:42 AM", revenue: "12,450" },
-        { id: 7, name: "Karol Bagh", lotNumber: "7", capacity: 100, occupied: 95, status: "Warning", lastEntry: "09:15 AM", revenue: "8,720" },
-        { id: 3, name: "Rajouri Garden", lotNumber: "3", capacity: 120, occupied: 60, status: "Normal", lastEntry: "08:30 AM", revenue: "6,150" }
-    ]
+    {
+      id: 'din',
+      name: 'Diné Bizaad (Navajo)',
+      region: 'Southwestern United States',
+      families: 'Athabaskan',
+      vitalityStatus: 'Shifting',
+      samplePhrase: "Yá'át'ééh",
+      translation: 'It is good',
+      color: 'from-purple-600 to-indigo-600',
+    },
+    {
+      id: 'swa',
+      name: 'Swahili (Coastal Dialect)',
+      region: 'East Africa',
+      families: 'Bantu',
+      vitalityStatus: 'Thriving',
+      samplePhrase: 'Hadithi hadithi?',
+      translation: 'Story, story?',
+      color: 'from-green-500 to-emerald-600',
+    },
+    {
+      id: 'mao',
+      name: 'Te Reo Māori',
+      region: 'Aotearoa New Zealand',
+      families: 'Eastern Polynesian',
+      vitalityStatus: 'Reviving',
+      samplePhrase: 'Kia kaha',
+      translation: 'Stay strong',
+      color: 'from-sky-500 to-cyan-500',
+    },
+  ],
+  storyArchive: [
+    {
+      id: 'st-101',
+      elderName: 'Mama Kantu',
+      languageId: 'aym',
+      village: 'Lake Titicaca, Bolivia',
+      recordingUrl:
+        'https://cdn.pixabay.com/download/audio/2021/09/07/audio_8f01d0d50f.mp3?filename=andes-flute-10964.mp3',
+      duration: '04:12',
+      transcriptionSnippet:
+        'When the moon fell into the lake, the children carried embers on their backs to guide it home…',
+      themes: ['Water guardianship', 'Mountain spirits'],
+      questHook: 'Unlocks "Guardians of the Lake" Act II',
+      recordedAt: '2024-02-11T18:32:00.000Z',
+    },
+    {
+      id: 'st-118',
+      elderName: 'Grandfather Yazzie',
+      languageId: 'din',
+      village: 'Window Rock, AZ',
+      recordingUrl:
+        'https://cdn.pixabay.com/download/audio/2022/03/05/audio_0de59d4a18.mp3?filename=desert-spirit-20306.mp3',
+      duration: '05:47',
+      transcriptionSnippet:
+        'Coyote traded stories for the sound of thunder, but he forgot the final verse of the protection song…',
+      themes: ['Protective songs', 'Constellation lore'],
+      questHook: 'Adds a lightning ward challenge to "Sky Messengers"',
+      recordedAt: '2024-03-02T04:20:00.000Z',
+    },
+    {
+      id: 'st-133',
+      elderName: 'Bibi Nyota',
+      languageId: 'swa',
+      village: 'Lamu, Kenya',
+      recordingUrl:
+        'https://cdn.pixabay.com/download/audio/2022/10/30/audio_026e8a5d6b.mp3?filename=mbira-melody-125100.mp3',
+      duration: '03:56',
+      transcriptionSnippet:
+        'The dhow that outran the monsoon carried letters in three languages and one secret prophecy…',
+      themes: ['Ocean trade', 'Proverbs'],
+      questHook: 'Initiates a cipher puzzle in "Currents of Kinship"',
+      recordedAt: '2024-04-19T15:10:00.000Z',
+    },
+  ],
+  quests: [
+    {
+      id: 'q-andes',
+      languageId: 'aym',
+      title: 'Guardians of Lake Titicaca',
+      summary:
+        "Follow Mama Kantu's chants to rebuild the lunar path and learn ceremonial Aymara phrases.",
+      actCount: 4,
+      xpReward: 220,
+      checkpoints: [
+        'Decode the reed flute pattern (phoneme hunt)',
+        "Match elders' constellations to crops (AI translation quiz)",
+        'Record your own blessing in Aymara',
+        'Unlock the moonlit map in AR mode',
+      ],
+    },
+    {
+      id: 'q-sky',
+      languageId: 'din',
+      title: 'Sky Messengers',
+      summary:
+        'Grandfather Yazzie shares a protection song—complete each verse to light the canyon beacons.',
+      actCount: 3,
+      xpReward: 180,
+      checkpoints: [
+        "Shadow an elder's cadence (call-and-response)",
+        'Trace constellations that match Diné verbs',
+        'Share a recorded blessing with your clan circle',
+      ],
+    },
+    {
+      id: 'q-tides',
+      languageId: 'swa',
+      title: 'Currents of Kinship',
+      summary:
+        'Sail with Bibi Nyota across the Swahili coast to preserve trade proverbs and tongue twisters.',
+      actCount: 5,
+      xpReward: 260,
+      checkpoints: [
+        'Reconstruct the proverb chest (drag-and-drop syllables)',
+        'Unlock the rhythm drum (tempo mimic game)',
+        'Translate tide names via AR compass',
+        "Record an elder's laugh to recharge morale",
+        'Host a bilingual storytelling circle',
+      ],
+    },
+  ],
 };
 
-// --- API ENDPOINTS ---
+const buildLanguageIndex = () =>
+  lingoData.languages.reduce((acc, lang) => {
+    acc[lang.id] = lang;
+    return acc;
+  }, {});
 
-// Get all dashboard data
+// --- API ---
 app.get('/api/data', (req, res) => {
-    res.json(parkingData);
+  res.json(lingoData);
 });
 
-// Simulate a car entry (Sensor Trigger)
-app.post('/api/entry', (req, res) => {
-    const { lotId } = req.body;
-    const lot = parkingData.lots.find(l => l.id === lotId);
-    if (lot) {
-        lot.occupied++;
-        // If it goes over capacity, change status to Violation
-        if (lot.occupied > lot.capacity) lot.status = "Violation";
-        res.json({ success: true, newCount: lot.occupied });
-    } else {
-        res.status(404).json({ error: "Lot not found" });
-    }
+app.post('/api/story', (req, res) => {
+  const { elderName, languageId, village, title, summary } = req.body || {};
+
+  if (!elderName || !languageId || !title) {
+    return res.status(400).json({ error: 'elderName, languageId, and title are required.' });
+  }
+
+  const language = buildLanguageIndex()[languageId];
+  if (!language) {
+    return res.status(404).json({ error: 'Language not found.' });
+  }
+
+  const newStory = {
+    id: `st-${Date.now()}`,
+    elderName,
+    languageId,
+    village: village || 'Community Field Recording',
+    duration: 'Processing…',
+    recordingUrl:
+      'https://cdn.pixabay.com/download/audio/2021/11/17/audio_b81695c734.mp3?filename=soft-spirit-ambient-126566.mp3',
+    transcriptionSnippet: summary || 'AI is transcribing this new oral history…',
+    themes: ['New submission'],
+    questHook: `Questline seed: ${title}`,
+    recordedAt: new Date().toISOString(),
+  };
+
+  lingoData.storyArchive.unshift(newStory);
+  lingoData.overview.storiesArchived = lingoData.storyArchive.length;
+
+  const newQuest = {
+    id: `q-${Date.now()}`,
+    languageId,
+    title: title || 'New Questline',
+    summary: summary || 'Awaiting youth transcription to unlock quest details.',
+    actCount: 3,
+    xpReward: 150,
+    checkpoints: [
+      'Tag the emotional beats of the story',
+      'Translate your favorite line with AI guidance',
+      'Record your response phrase for the elder',
+    ],
+  };
+
+  lingoData.quests.unshift(newQuest);
+  lingoData.overview.questLinesLive = lingoData.quests.length;
+
+  res.json({ success: true, story: newStory, quest: newQuest, overview: lingoData.overview });
 });
 
-// --- FRONTEND SERVING ---
-// This serves the HTML page when you visit http://localhost:3000
 app.get('/', (req, res) => {
-    res.send(`
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>MCD Smart Parking Dashboard</title>
-    <script src="https://cdn.tailwindcss.com"></script>
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.3/css/all.min.css">
-</head>
-<body class="bg-gray-50 min-h-screen">
-    <div class="flex">
-        <div class="w-64 bg-white shadow-md h-screen sticky top-0">
-            <div class="p-4 border-b">
-                <h1 class="text-xl font-bold text-blue-700">MCD Parking</h1>
-                <p class="text-sm text-gray-500">Admin Panel</p>
-            </div>
-            <nav class="mt-4">
-                <a href="#" class="flex items-center px-4 py-3 text-blue-700 bg-blue-50 border-l-4 border-blue-700">
-                    <i class="fas fa-tachometer-alt mr-3"></i> Dashboard
-                </a>
-            </nav>
-        </div>
-
-        <div class="flex-1 p-8">
-            <header class="flex justify-between items-center mb-8">
-                <h2 class="text-2xl font-bold text-gray-800">Live Enforcement Monitor</h2>
-                <button onclick="refreshData()" class="bg-blue-600 text-white px-4 py-2 rounded shadow hover:bg-blue-700">
-                    <i class="fas fa-sync-alt mr-2"></i> Refresh Data
-                </button>
-            </header>
-
-            <div id="stats-container" class="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
-                </div>
-
-            <h3 class="font-bold text-lg mb-4 text-gray-700">Current Lot Status</h3>
-            <div id="lots-container" class="grid grid-cols-1 md:grid-cols-3 gap-4">
-                </div>
-        </div>
-    </div>
-
-    <script>
-        async function refreshData() {
-            const response = await fetch('/api/data');
-            const data = await response.json();
-            
-            // 1. Update Stats
-            const statsHtml = \`
-                <div class="bg-white p-6 rounded-lg shadow">
-                    <p class="text-gray-500">Total Lots</p>
-                    <h3 class="text-2xl font-bold">\${data.stats.totalLots}</h3>
-                </div>
-                <div class="bg-white p-6 rounded-lg shadow text-green-600">
-                    <p class="text-gray-500">Avg Occupancy</p>
-                    <h3 class="text-2xl font-bold">\${data.stats.avgOccupancy}%</h3>
-                </div>
-                <div class="bg-white p-6 rounded-lg shadow text-red-600">
-                    <p class="text-gray-500">Violations Today</p>
-                    <h3 class="text-2xl font-bold">\${data.stats.violationsToday}</h3>
-                </div>
-                <div class="bg-white p-6 rounded-lg shadow text-blue-800">
-                    <p class="text-gray-500">Revenue (INR)</p>
-                    <h3 class="text-2xl font-bold">₹\${data.stats.revenueToday}</h3>
-                </div>
-            \`;
-            document.getElementById('stats-container').innerHTML = statsHtml;
-
-            // 2. Update Parking Cards
-            const lotsHtml = data.lots.map(lot => {
-                const percent = (lot.occupied / lot.capacity) * 100;
-                const color = percent > 100 ? 'red' : (percent > 90 ? 'yellow' : 'green');
-                
-                return \`
-                <div class="bg-white border rounded-lg p-4 shadow-sm hover:shadow-md transition">
-                    <div class="flex justify-between items-start">
-                        <div>
-                            <h4 class="font-bold">\${lot.name}</h4>
-                            <p class="text-xs text-gray-500">ID: \${lot.lotNumber}</p>
-                        </div>
-                        <span class="px-2 py-1 bg-\${color}-100 text-\${color}-800 text-xs rounded-full font-bold">
-                            \${lot.status}
-                        </span>
-                    </div>
-                    <div class="mt-4">
-                        <div class="flex justify-between text-sm mb-1">
-                            <span>\${lot.occupied} / \${lot.capacity} Cars</span>
-                            <span>\${Math.round(percent)}%</span>
-                        </div>
-                        <div class="w-full bg-gray-200 rounded-full h-2">
-                            <div class="bg-\${color}-500 h-2 rounded-full" style="width: \${Math.min(percent, 100)}%"></div>
-                        </div>
-                    </div>
-                    <div class="mt-4 flex justify-between text-xs text-gray-400">
-                         <span>Last Entry: \${lot.lastEntry}</span>
-                         <span class="text-gray-700 font-bold">₹\${lot.revenue}</span>
-                    </div>
-                </div>
-                \`;
-            }).join('');
-            document.getElementById('lots-container').innerHTML = lotsHtml;
-        }
-
-        // Auto-refresh every 5 seconds
-        setInterval(refreshData, 5000);
-        window.onload = refreshData;
-    </script>
-</body>
-</html>
-    `);
+  res.sendFile(path.join(__dirname, 'public', 'index.html'));
 });
 
-const PORT = 3000;
+const PORT = process.env.PORT || 3000;
 
 console.log('Attempting to start server on port', PORT);
 const server = app.listen(PORT, () => {
-    console.log(`✅ Server started: http://localhost:${PORT}`);
+  console.log(`✅ LingoHeritage prototype ready at http://localhost:${PORT}`);
 });
 
 server.on('error', (err) => {
-    console.error('Server failed to start:', err && err.message ? err.message : err);
+  console.error('Server failed to start:', err?.message || err);
 });
