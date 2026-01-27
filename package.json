@@ -3,16 +3,16 @@
     "cors": "^2.8.5",
     "express": "^5.2.1"
   },
-  "name": "mcd-parking",
+  "name": "lingoheritage",
   "version": "1.0.0",
-  "description": "",
+  "description": "A Gamified Oral History app that preserves traditional languages and cultural stories through interactive quest-lines",
   "main": "server.js",
   "devDependencies": {},
   "scripts": {
     "test": "echo \"Error: no test specified\" && exit 1",
     "start": "node server.js"
   },
-  "keywords": [],
+  "keywords": ["oral-history", "language-preservation", "cultural-heritage", "gamification", "storytelling"],
   "author": "",
   "license": "ISC",
   "type": "commonjs"
