@@ -1,18 +1,20 @@
 {
   "dependencies": {
     "cors": "^2.8.5",
-    "express": "^5.2.1"
+    "express": "^5.2.1",
+    "multer": "^1.4.5-lts.1",
+    "uuid": "^9.0.0"
   },
-  "name": "mcd-parking",
+  "name": "lingo-heritage",
   "version": "1.0.0",
-  "description": "",
+  "description": "A Gamified Oral History app preserving traditional languages and cultures",
   "main": "server.js",
   "devDependencies": {},
   "scripts": {
     "test": "echo \"Error: no test specified\" && exit 1",
     "start": "node server.js"
   },
-  "keywords": [],
+  "keywords": ["oral-history", "language-preservation", "gamification", "cultural-heritage"],
   "author": "",
   "license": "ISC",
   "type": "commonjs"
